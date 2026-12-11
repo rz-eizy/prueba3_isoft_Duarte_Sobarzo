@@ -1,6 +1,6 @@
 package cl.ufro.isoft.rickmorty.service;
 
-import cl.ufro.isoft.rickmorty.model.CharacterModels;
+import cl.ufro.isoft.rickmorty.model.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import java.util.Arrays;
@@ -15,10 +15,6 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
-import cl.ufro.isoft.rickmorty.model.LostCharacterDTO;
-import cl.ufro.isoft.rickmorty.model.RmCharacterResponse;
-import cl.ufro.isoft.rickmorty.model.LocationCensusDTO;
-import cl.ufro.isoft.rickmorty.model.RmLocationResponse;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -26,6 +22,8 @@ import java.util.Map;
 public class ApiService {
     private final RestTemplate restTemplate;
     private final String URL = "";
+    private static final int TEMPORADA_MINIMA = 1;
+    private static final int TEMPORADA_MAXIMA = 5;
 
     public ApiService(RestTemplate restTemplate){
         this.restTemplate = restTemplate;
@@ -231,5 +229,38 @@ public class ApiService {
     /*
         DESAFIO 4
     * */
+    public ResponseEntity<Object> episodiosPorTemporada(int season) {
+        if (season < TEMPORADA_MINIMA || season > TEMPORADA_MAXIMA) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                    Map.of("error", "Temporada '" + season
+                            + "' no encontrada. Temporadas válidas: 1, 2, 3, 4, 5")
+            );
+        }
+        String codigoTemporada = String.format("S%02d", season);
+        String siguientePagina = "https://rickandmortyapi.com/api/episode?episode=" + codigoTemporada;
+
+        List<EpisodeModels.EpisodeDTO> episodios = new ArrayList<>();
+
+        while (siguientePagina != null) {
+            EpisodeModels.EpisodePageResponse pagina = solicitudApi(siguientePagina, EpisodeModels.EpisodePageResponse.class);
+
+            if (pagina == null || pagina.results() == null) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(
+                        Map.of("error", "No fue posible obtener los episodios desde la Rick and Morty API")
+                );
+            }
+
+            for (EpisodeModels.EpisodeResource episodio : pagina.results()) {
+                episodios.add(new EpisodeModels.EpisodeDTO(
+                        episodio.episode(),
+                        episodio.name(),
+                        episodio.airDate(),
+                        episodio.characters() == null ? 0 : episodio.characters().size()
+                ));
+            }
+            siguientePagina = (pagina.info() == null) ? null : pagina.info().next();
+        }
+        return ResponseEntity.ok(episodios);
+    }
 
 }

@@ -44,7 +44,7 @@ public class RaMController {
     }
 
     @GetMapping("/episodes/season/{season}")
-    public ResponseEntity<?> desafio4(@PathVariable String season){
-        return null;
+    public ResponseEntity<Object> desafio4(@PathVariable int season){
+        return service.episodiosPorTemporada(season);
     }
 }
