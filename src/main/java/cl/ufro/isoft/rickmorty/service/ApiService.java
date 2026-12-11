@@ -1,8 +1,17 @@
 package cl.ufro.isoft.rickmorty.service;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+
+import cl.ufro.isoft.rickmorty.model.LostCharacterDTO;
+import cl.ufro.isoft.rickmorty.model.RmCharacterResponse;
 
 @Service
 public class ApiService {
@@ -41,7 +50,34 @@ public class ApiService {
     /*
         DESAFIO 1
     * */
+    public List<LostCharacterDTO> getLostCharacters() {
+        String ids = IntStream.rangeClosed(1, 100)
+                .mapToObj(String::valueOf)
+                .collect(Collectors.joining(","));
 
+        RmCharacterResponse[] characters = solicitudApi(
+                "https://rickandmortyapi.com/api/character/" + ids,
+                RmCharacterResponse[].class
+        );
+
+        if (characters == null) {
+            return Collections.emptyList();
+        }
+
+        return Arrays.stream(characters)
+                .filter(c -> "unknown".equals(c.getStatus()) && "Alien".equals(c.getSpecies()))
+                .map(c -> new LostCharacterDTO(
+                        c.getId(),
+                        c.getName(),
+                        c.getGender(),
+                        (c.getLocation() != null && c.getLocation().getName() != null)
+                                ? c.getLocation().getName()
+                                : "unknown",
+                        (c.getEpisode() != null) ? c.getEpisode().size() : 0
+                ))
+                .collect(Collectors.toList());
+    }
+   
 
 
     /*
