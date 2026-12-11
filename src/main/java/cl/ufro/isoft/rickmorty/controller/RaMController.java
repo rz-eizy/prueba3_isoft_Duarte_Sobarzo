@@ -1,6 +1,10 @@
 package cl.ufro.isoft.rickmorty.controller;
 
+import cl.ufro.isoft.rickmorty.model.LostCharacterDTO;
 import cl.ufro.isoft.rickmorty.service.ApiService;
+
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,10 +21,10 @@ public class RaMController {
     }
 
     @GetMapping("/characters/lost")
-    public ResponseEntity<?> desafio1(){
-        return null;
+    public ResponseEntity<List<LostCharacterDTO>> getLostCharacters() {
+        return ResponseEntity.ok(service.getLostCharacters());
     }
-
+    
     @GetMapping("/characters/species-dominance/{species}")
     public ResponseEntity<?> desafio2(@PathVariable String species){
         return null;
