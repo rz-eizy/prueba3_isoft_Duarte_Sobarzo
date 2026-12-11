@@ -12,6 +12,10 @@ import org.springframework.web.client.RestTemplate;
 
 import cl.ufro.isoft.rickmorty.model.LostCharacterDTO;
 import cl.ufro.isoft.rickmorty.model.RmCharacterResponse;
+import cl.ufro.isoft.rickmorty.model.LocationCensusDTO;
+import cl.ufro.isoft.rickmorty.model.RmLocationResponse;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @Service
 public class ApiService {
@@ -89,6 +93,68 @@ public class ApiService {
     /*
         DESAFIO 3
     * */
+    public LocationCensusDTO getLocationCensus(String id) {
+        RmLocationResponse location = solicitudApi(
+                "https://rickandmortyapi.com/api/location/" + id,
+                RmLocationResponse.class
+        );
+
+        if (location == null) {
+            return null;
+        }
+
+        Map<String, Integer> estados = new LinkedHashMap<>();
+        estados.put("Alive", 0);
+        estados.put("Dead", 0);
+        estados.put("unknown", 0);
+
+        List<String> residentUrls = location.getResidents();
+        if (residentUrls == null || residentUrls.isEmpty()) {
+            return new LocationCensusDTO(
+                    location.getId(),
+                    location.getName(),
+                    location.getType(),
+                    location.getDimension(),
+                    0,
+                    estados
+            );
+        }
+
+        List<RmCharacterResponse> residents = obtenerResidentesEnLote(residentUrls);
+        for (RmCharacterResponse resident : residents) {
+            String status = resident.getStatus();
+            if (estados.containsKey(status)) {
+                estados.put(status, estados.get(status) + 1);
+            } else {
+                estados.put("unknown", estados.get("unknown") + 1);
+            }
+        }
+
+        return new LocationCensusDTO(
+                location.getId(),
+                location.getName(),
+                location.getType(),
+                location.getDimension(),
+                residents.size(),
+                estados
+        );
+    }
+
+    private List<RmCharacterResponse> obtenerResidentesEnLote(List<String> residentUrls) {
+        String ids = residentUrls.stream()
+                .map(url -> url.substring(url.lastIndexOf('/') + 1))
+                .collect(Collectors.joining(","));
+
+        String batchUrl = "https://rickandmortyapi.com/api/character/" + ids;
+
+        if (residentUrls.size() == 1) {
+            RmCharacterResponse single = solicitudApi(batchUrl, RmCharacterResponse.class);
+            return single != null ? Collections.singletonList(single) : Collections.emptyList();
+        }
+
+        RmCharacterResponse[] multiple = solicitudApi(batchUrl, RmCharacterResponse[].class);
+        return multiple != null ? Arrays.asList(multiple) : Collections.emptyList();
+    }
 
 
 
