@@ -29,8 +29,8 @@ public class RaMController {
     }
     
     @GetMapping("/characters/species-dominance/{species}")
-    public ResponseEntity<?> desafio2(@PathVariable String species){
-        return null;
+    public ResponseEntity<Object> desafio2(@PathVariable String species){
+        return service.dominanciaPorEspecie(species);
     }
 
     @GetMapping("/locations/{id}/census")
